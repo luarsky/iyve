@@ -8,9 +8,8 @@
 loadstring(game:HttpGet('https://raw.githubusercontent.com/luarsky/iyve/master/source'))()
 ```
 
-* Currently more 150 commands
+* More 150 commands
 * Open [source](https://raw.githubusercontent.com/luarsky/iyve/refs/heads/master/source)
-* New
 
 ## Developers
 
