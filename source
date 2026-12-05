@@ -17,6 +17,8 @@ local Debris = game:GetService('Debris')
 local TextService = game:GetService('TextService')
 local ReplicatedStorage = game:GetService('ReplicatedStorage')
 local Lighting = game:GetService('Lighting')
+local StarterPlayer = game:GetService('StarterPlayer')
+local Terrian = workspace.Terrain
 
 local inStudio = RunService:IsStudio()
 local owner = Players.LocalPlayer
@@ -30,7 +32,7 @@ local camera = workspace.CurrentCamera
 local mouse = owner:GetMouse()
 mouse.TargetFilter = ownerCharacter
 
-local VERSION = 13
+local VERSION = 14
 local PREFIX = ';'
 local DEVS = {'luarsky','Konstance','impopular'}
 local IMAGE_ASSET_IDS = {logo=2588,pin=558,close=559,info=560}
@@ -332,8 +334,8 @@ end
 
 do
 	local loopCommands = {
-		die = {'clip','unfly','uncfly','unspin','unupsidedown','unjerk','unspasm','thaw me'},
-		others = {'unloopgoto','unbang','uncarpet','unorbit','unstare'}
+		die = {'clip','unfly','uncfly','unspin','unupsidedown','unjerk','unspasm','thaw me','unspamsounds'},
+		others = {'unloopgoto','unbang','uncarpet','unorbit','unstare',--[['unswim']]}
 	}
 	function stopLoopCommands()
 		for i,commandsTable in loopCommands do
@@ -776,17 +778,38 @@ table.insert(COMMANDS,{
 })
 
 do
-	local parts = {}
+	local parts,terrians,images,effects = {},{},{},{}
 	table.insert(COMMANDS,{
 		['antilag / boostfps / lowgraphics'] = {
 			description = 'Lowers game quality to boost FPS',
 			execute = function()
 				for _,v in workspace:GetDescendants() do
-					if not v:IsA('BasePart') or parts[v] then continue end
-					parts[v] = {Material=v.Material,CastShadow=v.CastShadow}
-					v.Material = 'Smooth'
-					v.CastShadow = false
+					if v:IsA('BasePart') and not parts[v] then
+						parts[v] = {Material=v.Material,CastShadow=v.CastShadow,FrontSurface=v.FrontSurface,BackSurface=v.BackSurface,RightSurface=v.RightSurface,LeftSurface=v.LeftSurface,TopSurface=v.TopSurface,BottomSurface=v.BottomSurface}
+						v.Material = 'Smooth'
+						v.CastShadow = false
+						v.FrontSurface = 'Smooth'
+						v.BackSurface = 'Smooth'
+						v.RightSurface = 'Smooth'
+						v.LeftSurface = 'Smooth'
+						v.TopSurface = 'Smooth'
+						v.BottomSurface = 'Smooth'
+					elseif (v:IsA('Decal') or v:IsA('Texture')) and not images[v] then
+						images[v] = v.Transparency
+						v.Transparency = 1
+					elseif (v:IsA('Fire') or v:IsA('Sparkles') or v:IsA('Smoke') or v:IsA('ParticleEmitter') or v:IsA('Trail') or v:IsA('Beam') or v:IsA('Highlight')) and not effects[v] then
+						effects[v] = v.Enabled
+						v.Enabled = false
+					end
 				end
+				terrians.WaterWaveSize = Terrian.WaterWaveSize
+				Terrian.WaterWaveSize = 0
+				terrians.WaterWaveSpeed = Terrian.WaterWaveSpeed
+				Terrian.WaterWaveSpeed = 0
+				terrians.WaterReflectance = Terrian.WaterReflectance
+				Terrian.WaterReflectance = 0
+				terrians.WaterTransparency = Terrian.WaterTransparency
+				Terrian.WaterTransparency = 1
 			end
 		}
 	})
@@ -802,10 +825,33 @@ do
 				end
 				parts = nil
 				parts = {}
+				for i,v in images do
+					if i.Parent then i.Transparency = v end
+				end
+				images = nil
+				images = {}
+				for i,v in effects do
+					if i.Parent then i.Enabled = v end
+				end
+				effects = nil
+				effects = {}
+				for i,v in terrians do
+					Terrian[i] = v
+				end
+				table.clear(terrians)
 			end
 		}
 	})
 end
+
+table.insert(COMMANDS,{
+	['removeterrain / rterrain / noterrain (CLIENT)'] = {
+		description = 'Removes all terrain',
+		execute = function()
+			Terrian:Clear()
+		end
+	}
+})
 
 do -- full credits to Styre_x (Roblox Developer Forum)
 	local CAP,MIN_CAP,MAX_CAP = math.huge,0,math.huge
@@ -843,6 +889,15 @@ do -- full credits to Styre_x (Roblox Developer Forum)
 		}
 	})
 end
+
+table.insert(COMMANDS,{
+	['exit / shutdown / leave'] = {
+		description = 'Exits the game',
+		execute = function()
+			owner:Kick()
+		end
+	}
+})
 
 table.insert(COMMANDS,{
 	['notify [text]'] = {
@@ -1007,6 +1062,42 @@ do -- some credits to dthecoolest (Roblox Developer Forum)
 	end
 end
 
+--[[do
+	local connection
+	local oldGravity = workspace.Gravity
+	local disabledStateTypes = Enum.HumanoidStateType:GetEnumItems()
+	table.remove(disabledStateTypes,table.find(disabledStateTypes,Enum.HumanoidStateType.None))
+	table.insert(COMMANDS,{
+		['swim'] = {
+			description = 'Allows you to swim in the air',
+			execute = function()
+				if connection or not ownerHumanoid.Parent or ownerHumanoid:IsDead() or not ownerRootPart.Parent then return end
+				oldGravity = workspace.Gravity
+				workspace.Gravity = 0
+				for _,v in disabledStateTypes do
+					ownerHumanoid:SetStateEnabled(v,false)
+				end
+				ownerHumanoid:ChangeState('Swimming')
+				local function onHeartbeat()
+					if not ownerRootPart.Parent or not ownerHumanoid.Parent or ownerHumanoid:IsDead() then connection = killConnection(connection) return end
+					ownerRootPart.Velocity = (ownerHumanoid.MoveDirection ~= Vector3.new() or UserInputService:IsKeyDown('Space')) and ownerRootPart.Velocity or Vector3.new()
+				end
+				connection = RunService.Heartbeat:Connect(onHeartbeat)
+			end
+		}
+	})
+	table.insert(COMMANDS,{
+		['unswim / noswim'] = {
+			description = 'Stops you from swimming everywhere',
+			execute = function()
+				workspace.Gravity = oldGravity
+				connection = killConnection(connection)
+				ownerHumanoid:ChangeState('None')
+			end
+		}
+	})
+end]]
+
 do -- idk why it became kinda glitchy 
 	local connections,UpDown = {},{}
 	local platform:BasePart?
@@ -1118,6 +1209,40 @@ table.insert(COMMANDS,{
 		end
 	}
 })
+
+do
+	local connection
+	table.insert(COMMANDS,{
+		['walkto [player]'] = {
+			description = 'Walk to a player',
+			execute = function(text:string)
+				local player:Player? = getPlayerArgument(text)[1]
+				if not player then return end
+				local character = player.Character
+				if not character or player == owner or not ownerCharacter.Parent or not ownerHumanoid.Parent or ownerHumanoid:IsDead() then return end
+				stopLoopCommands()
+				sit(false)
+				connection = killConnection(connection)
+				local function onHeartbeat()
+					if not character.Parent or not ownerCharacter.Parent or not ownerHumanoid.Parent or ownerHumanoid:IsDead() then connection = killConnection(connection) return end
+					local targetPosition,myPosition = character:GetPivot().Position,ownerCharacter:GetPivot().Position
+					local direction = Vector3.new(myPosition.X,targetPosition.Y,myPosition.Z)-targetPosition
+					if direction.Magnitude > 4 then ownerHumanoid:MoveTo(targetPosition+direction.Unit*3) else connection = killConnection(connection) end
+				end
+				connection = RunService.Heartbeat:Connect(onHeartbeat)
+			end
+		}
+	})
+	table.insert(COMMANDS,{
+		['unwalkto / stopwalkto'] = {
+			description = 'Stops walking to a player',
+			execute = function()
+				connection = killConnection(connection)
+				if ownerHumanoid.Parent and not ownerHumanoid:IsDead() and ownerCharacter.Parent then ownerHumanoid:MoveTo(ownerCharacter:GetPivot().Position) end
+			end
+		}
+	})
+end
 
 table.insert(COMMANDS,{
 	['gotocamera / gotocam'] = {
@@ -1465,37 +1590,72 @@ end
 })]]
 
 do
-	local connection
-	table.insert(COMMANDS,{
-		['clickteleport / clicktp'] = {
-			description = 'LMB teleports your character in the cursor position',
-			execute = function()
-				if connection then return end
-				local function onButton1Up()
-					if not ownerCharacter.Parent or not ownerHumanoid.Parent or ownerHumanoid:IsDead() then return end
-					sit(false)
-					local mouseOrigin = mouse.Origin
-					local ray = workspace:Raycast(mouseOrigin.Position,mouseOrigin.LookVector.Unit*10000,{FilterDescendantsInstances={ownerCharacter},FilterType='Exclude'})
-					if not ray then return end
-					local cursorWorldPosition = ray.Position+Vector3.yAxis*3
-					local characterPosition = ownerCharacter:GetPivot().Position
-					ownerCharacter:PivotTo(CFrame.lookAt(cursorWorldPosition,cursorWorldPosition+(cursorWorldPosition-Vector3.new(characterPosition.X,cursorWorldPosition.Y,characterPosition.Z)).Unit))
+	local function getTeleportCFrame():CFrame?
+		if not ownerCharacter.Parent or not ownerRootPart.Parent or not ownerHumanoid.Parent or ownerHumanoid:IsDead() then return end
+		sit(false)
+		local mouseOrigin = mouse.Origin
+		local ray = workspace:Raycast(mouseOrigin.Position,mouseOrigin.LookVector.Unit*10000,{FilterDescendantsInstances={ownerCharacter},FilterType='Exclude'})
+		if not ray then return end
+		local cursorWorldPosition = ray.Position+Vector3.yAxis*3
+		local characterPosition = ownerCharacter:GetPivot().Position
+		return CFrame.lookAt(cursorWorldPosition,cursorWorldPosition+(cursorWorldPosition-Vector3.new(characterPosition.X,cursorWorldPosition.Y,characterPosition.Z)).Unit)
+	end
+	do
+		local connection
+		table.insert(COMMANDS,{
+			['clickteleport / clicktp'] = {
+				description = 'LMB teleports your character in the cursor position',
+				execute = function()
+					if connection then return end
+					execute('unclicktweenteleport')
+					local function onButton1Up()
+						local teleportCFrame = getTeleportCFrame()
+						if teleportCFrame then ownerCharacter:PivotTo(teleportCFrame) end
+					end
+					connection = mouse.Button1Up:Connect(onButton1Up)
+					notify('Click Teleport','Click LMB to teleport')
 				end
-				connection = mouse.Button1Up:Connect(onButton1Up)
-				notify('Click Teleport','Click LMB to teleport')
-			end
-		}
-	})
-	table.insert(COMMANDS,{
-		['unclickteleport / unclicktp'] = {
-			description = 'Disables clickteleport',
-			execute = function()
-				if not connection then return end
-				connection = killConnection(connection)
-				notify('Click Teleport','Disabled')
-			end
-		}
-	})
+			}
+		})
+		table.insert(COMMANDS,{
+			['unclickteleport / unclicktp'] = {
+				description = 'Disables clickteleport',
+				execute = function()
+					if not connection then return end
+					connection = killConnection(connection)
+					notify('Click Teleport','Disabled')
+				end
+			}
+		})
+	end
+	do
+		local connection
+		table.insert(COMMANDS,{
+			['clicktweenteleport / clicktweentp'] = {
+				description = 'LMB tween teleports your character in the cursor position',
+				execute = function()
+					if connection then return end
+					execute('unclickteleport')
+					local function onButton1Up()
+						local teleportCFrame = getTeleportCFrame()
+						if teleportCFrame then TweenService:Create(ownerRootPart,TweenInfo.new(cmdTweenSpeed,'Linear'),{Position=teleportCFrame.Position}):Play() end
+					end
+					connection = mouse.Button1Up:Connect(onButton1Up)
+					notify('Click Tween Teleport','Click LMB to tween teleport')
+				end
+			}
+		})
+		table.insert(COMMANDS,{
+			['unclicktweenteleport / unclicktweentp'] = {
+				description = 'Disables clickteleport',
+				execute = function()
+					if not connection then return end
+					connection = killConnection(connection)
+					notify('Click Tween Teleport','Disabled')
+				end
+			}
+		})
+	end
 end
 
 table.insert(COMMANDS,{
@@ -1679,6 +1839,33 @@ do -- full credits for main chat functions to KonstanceVRX (GitHub)
 			if not jsonParse then notify('JSON',"Your exploit doesn't support json parsing") return end
 			local success,result = pcall(game.HttpGet,game,`https://playvortex.io/api/groups/user/{userId}`)
 			return success and jsonParse(result)
+		end
+		do
+			local connection
+			table.insert(COMMANDS,{
+				['staffwatch'] = {
+					description = 'Notify if a Vortex staff member joins the server',
+					execute = function()
+						if connection then return end
+						if inStudio then notify('Staffwatch',"Can't check in Studio") return end
+						local function onPlayerAdded(player:Player)
+							local userInfo = getUserInfo(player.UserId)
+							if userInfo and userInfo.is_staff then notify('Staffwatch',`Vortex staff {player.Name} has joined the server!`) end
+						end
+						connection = Players.PlayerAdded:Connect(onPlayerAdded)
+						notify('Staffwatch','Enabled')
+					end
+				}
+			})
+			table.insert(COMMANDS,{
+				['unstaffwatch / stopstaffwatch'] = {
+					description = 'Disables staffwatch',
+					execute = function()
+						connection = killConnection(connection)
+						notify('Staffwatch','Disabled')
+					end
+				}
+			})
 		end
 		table.insert(COMMANDS,{
 			['joindate / jd [player]'] = {
@@ -2005,6 +2192,72 @@ do -- full credits for main chat functions to KonstanceVRX (GitHub)
 		})
 	end
 end
+
+table.insert(COMMANDS,{
+	[''] = {}
+})
+
+table.insert(COMMANDS,{
+	['firstp'] = {
+		description = 'Forces camera to go into first person',
+		execute = function()
+			StarterPlayer.CameraMode = 'LockFirstPerson'
+		end
+	}
+})
+
+table.insert(COMMANDS,{
+	['thirdp'] = {
+		description = 'Forces camera to go into third person',
+		execute = function()
+			StarterPlayer.CameraMode = 'Classic'
+		end
+	}
+})
+
+do
+	local ZOOM = StarterPlayer.CameraMaxZoomDistance
+	table.insert(COMMANDS,{
+		['maxzoom [num]'] = {
+			description = 'Sets maximum camera zoom',
+			execute = function(text)
+				ZOOM = getNumberArgument(text,0,math.huge) or ZOOM
+				StarterPlayer.CameraMaxZoomDistance = ZOOM
+			end
+		}
+	})
+end
+
+do
+	local ZOOM = StarterPlayer.CameraMaxZoomDistance
+	table.insert(COMMANDS,{
+		['minzoom [num]'] = {
+			description = 'Sets minimum camera zoom',
+			execute = function(text)
+				ZOOM = getNumberArgument(text,0,math.huge) or ZOOM
+				StarterPlayer.CameraMinZoomDistance = ZOOM
+			end
+		}
+	})
+end
+
+table.insert(COMMANDS,{
+	['fov [num]'] = {
+		description = 'Adjusts field of view (default - 70)',
+		execute = function(text)
+			camera.FieldOfView = getNumberArgument(text,0,math.huge) or camera.FieldOfView
+		end
+	}
+})
+
+table.insert(COMMANDS,{
+	['shiftlock / mouselock [status]'] = {
+		description = 'Enables/Disables the shift lock option',
+		execute = function(text)
+			StarterPlayer.EnableMouseLockOption = getBooleanArgument(text,StarterPlayer.EnableMouseLockOption)
+		end
+	}
+})
 
 table.insert(COMMANDS,{
 	[''] = {}
@@ -2409,6 +2662,37 @@ do
 			description = 'Removes dynamic light from your player',
 			execute = function()
 				if oldLight and oldLight.Parent then oldLight:Destroy() end
+			end
+		}
+	})
+end
+
+do
+	local connection
+	table.insert(COMMANDS,{
+		['antivoid'] = {
+			description = 'Prevents you from falling into the void by launching you upwards',
+			execute = function()
+				if connection then return end
+				local debounce = false
+				local function onHeartbeat()
+					if not ownerCharacter.Parent or not ownerRootPart.Parent or not ownerHumanoid.Parent or ownerHumanoid:IsDead() or ownerCharacter:GetPivot().Position.Y > -475 or debounce then return end
+					debounce = true
+					ownerRootPart.Velocity += Vector3.yAxis*math.abs(ownerRootPart.Velocity.Y*2.075)
+					wait(1)
+					debounce = false
+				end
+				RunService.Heartbeat:Connect(onHeartbeat)
+				notify('Antivoid','Enabled')
+			end
+		}
+	})
+	table.insert(COMMANDS,{
+		['unantivoid / noantivoid'] = {
+			description = 'Disables antivoid',
+			execute = function()
+				connection = killConnection(connection)
+				notify('Antivoid','Disabled')
 			end
 		}
 	})
@@ -2893,6 +3177,51 @@ table.insert(COMMANDS,{
 })
 
 do
+	local loop
+	table.insert(COMMANDS,{
+		['spamsounds'] = {
+			description = "Starts spamming character movement sounds",
+			execute = function()
+				if loop or not ownerHumanoid.Parent or ownerHumanoid:IsDead() then return end
+				anchor(true)
+				--[[loop = task.spawn(function()
+					repeat
+						pcall(function()
+							ownerHumanoid:ChangeState('Jumping')
+							wait()
+							ownerHumanoid:ChangeState('Running')
+							wait()
+							ownerHumanoid:ChangeState('Swimming')
+						end)
+					until not ownerHumanoid.Parent or ownerHumanoid:IsDead()
+				end)]]
+				loop = coroutine.create(function()
+					repeat
+						pcall(function()
+							ownerHumanoid:ChangeState('Jumping')
+							wait()
+							ownerHumanoid:ChangeState('Running')
+							wait()
+							ownerHumanoid:ChangeState('Swimming')
+						end)
+					until not ownerHumanoid.Parent or ownerHumanoid:IsDead()
+				end)
+				coroutine.resume(loop)
+			end
+		}
+	})
+	table.insert(COMMANDS,{
+		['unspamsounds / stopspamsounds'] = {
+			description = "Stops spamming character movement sounds",
+			execute = function()
+				loop = killThread(loop)
+				anchor(false)
+			end
+		}
+	})
+end
+
+do
 	local function reset()
 		if ownerHumanoid.Parent and not ownerHumanoid:IsDead() then ownerHumanoid:ChangeState('Dead') end
 	end
@@ -3368,7 +3697,7 @@ do
 						local name = v.Name
 						if v:IsA('TextButton') and name ~= '' and name:match(commandText) then autocomplete = getCommandNames(name)[1] break end
 					end
-					barTextBox.Text = `{autocomplete} `
+					barTextBox.Text = autocomplete and `{autocomplete} ` or ''
 					barTextBox:CaptureFocus()
 				elseif (key == 'Up' or key == 'Down') and isFocused then
 					historyCount = (key == 'Up' and historyCount == 0) and #cmdHistory or (key == 'Up' and #cmdHistory > 1) and math.clamp(historyCount-1,1,#cmdHistory) or (key == 'Down' and historyCount ~= 0 and cmdHistory[historyCount+1]) and historyCount+1 or historyCount
