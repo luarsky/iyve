@@ -32,7 +32,7 @@ local camera = workspace.CurrentCamera
 local mouse = owner:GetMouse()
 mouse.TargetFilter = ownerCharacter
 
-local VERSION = 14
+local VERSION = 15
 local PREFIX = ';'
 local DEVS = {'luarsky','Konstance','impopular'}
 local IMAGE_ASSET_IDS = {logo=2588,pin=558,close=559,info=560}
@@ -1782,7 +1782,7 @@ do -- full credits for main chat functions to KonstanceVRX (GitHub)
 	do
 		local function getVortexStats()
 			if not jsonParse then notify('JSON',"Your exploit doesn't support json parsing") return end
-			local success,result = pcall(game.HttpGet,game,'https://vortexccu.com/api/latest')
+			local success,result = pcall(game.HttpGet,game,'https://playvortex.io/api/studio-stats')
 			return success and jsonParse(result)
 		end
 		table.insert(COMMANDS,{
@@ -1791,7 +1791,7 @@ do -- full credits for main chat functions to KonstanceVRX (GitHub)
 				execute = function()
 					if inStudio then notify('Vortex Stats',"Can't get Vortex CCU stats in Studio") return end
 					local ccuStats = getVortexStats()
-					if ccuStats then notify('Vortex Stats',`Vortex CCU: {ccuStats.latest.total_active}; Studio CCU: {ccuStats.studio_active}; Total games visits: {abbreviateNumber(ccuStats.latest.total_visits/100,2)}`) end
+					if ccuStats then notify('Vortex Stats',`Playing CCU: {abbreviateNumber(ccuStats.playing/100,2)}; Studio CCU: {abbreviateNumber(ccuStats.active/100,2)}`) end
 				end
 			}
 		})
@@ -1801,7 +1801,7 @@ do -- full credits for main chat functions to KonstanceVRX (GitHub)
 				execute = function()
 					if inStudio then notify('Vortex Stats',"Can't get Vortex CCU stats in Studio") return end
 					local ccuStats = getVortexStats()
-					if ccuStats then sendMessage('Vortex Stats',`Vortex CCU: {ccuStats.latest.total_active}; Studio CCU: {ccuStats.studio_active}; Total games visits: {abbreviateNumber(ccuStats.latest.total_visits/100,2)}`) end
+					if ccuStats then sendMessage(`Vortex Stats - Playing CCU: {abbreviateNumber(ccuStats.playing/100,2)}; Studio CCU: {abbreviateNumber(ccuStats.active/100,2)}`) end
 				end
 			}
 		})
