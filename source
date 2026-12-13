@@ -32,7 +32,7 @@ local camera = workspace.CurrentCamera
 local mouse = owner:GetMouse()
 mouse.TargetFilter = ownerCharacter
 
-local VERSION = 15
+local VERSION = 16
 local PREFIX = ';'
 local DEVS = {'luarsky','Konstance','impopular'}
 local IMAGE_ASSET_IDS = {logo=2588,pin=558,close=559,info=560}
@@ -389,7 +389,7 @@ do
 end
 
 if not inStudio then
-	--[[task.spawn(function()
+	--[[task.defer(function()
 		local success,latestVersion = pcall(game.HttpGet,game,'https://raw.githubusercontent.com/luarsky/iyve/master/version')
 		if success and VERSION < tonumber(latestVersion) then notify('Outdated','Get the new version at github.com/luarsky/iyve') end
 	end)]]
@@ -444,7 +444,7 @@ end
 
 do
 	local sessionTime = 0
-	--[[task.spawn(function()
+	--[[task.defer(function()
 		while wait(1) do
 			sessionTime += 1
 		end
@@ -486,7 +486,7 @@ do
 				createInstance('TextLabel',{Parent=contentList,Name='Statistics',Size=UDim2.new(1,0,0,25),BackgroundTransparency=1,Text='Statistics:',TextColor3=Color3.fromRGB(255,255,255),TextSize=17,Font='Roboto',TextXAlignment='Left'})
 				local playersAmount:Frame = createInstance('Frame',{Parent=contentList,Name='PlayersAmount',Size=UDim2.new(1,0,0,20),BackgroundTransparency=1})
 				local counter:TextLabel = createInstance('TextLabel',{Parent=playersAmount,Size=UDim2.new(0,200,1,0),BackgroundTransparency=1,Text='',TextColor3=Color3.fromRGB(255,255,255),TextSize=11,Font='Roboto',TextXAlignment='Left'})
-				--[[task.spawn(function()
+				--[[task.defer(function()
 					repeat
 						counter.Text = `{#Players:GetPlayers()} Player(s)`
 							local secs,mins,hours,days = toSMHDY(sessionTime)
@@ -862,7 +862,7 @@ do -- full credits to Styre_x (Roblox Developer Forum)
 			execute = function(text:string)
 				CAP = getNumberArgument(text,MIN_CAP,MAX_CAP) or CAP
 				if loop then return end
-				--[[loop = task.spawn(function()
+				--[[loop = task.defer(function()
 					while true do
 						local time0 = os.clock()
 						RunService.Heartbeat:Wait()
@@ -1125,7 +1125,7 @@ do -- idk why it became kinda glitchy
 					elseif key == 'Q' and UpDown.E then
 						UpDown.E = killThread(UpDown.E)
 					end
-					--[[UpDown[key] = task.spawn(function()
+					--[[UpDown[key] = task.defer(function()
 						repeat
 							wait()
 							y += key == 'E' and .1 or -.1
@@ -1291,7 +1291,7 @@ do
 				execute('unbang')
 				execute('uncarpet')
 				execute(`thaw me`)
-				--[[loop = task.spawn(function()
+				--[[loop = task.defer(function()
 					repeat
 						wait(DELAY)
 						local character,humanoid = player.Character,getHumanoid(player)
@@ -1380,7 +1380,7 @@ do
 					if not table.find(broughtPlayers,v) then table.insert(broughtPlayers,v) end
 				end
 				if loop then return end
-				--[[loop = task.spawn(function()
+				--[[loop = task.defer(function()
 					repeat
 						wait(DELAY)
 						for _,v:Player? in broughtPlayers do
@@ -1664,7 +1664,7 @@ table.insert(COMMANDS,{
 
 do -- full credits for main chat functions to KonstanceVRX (GitHub)
 	local SetNetLibrary,SendChatPacket do
-		--[[task.spawn(function()
+		--[[task.defer(function()
 			local function fromRequest()
 				local success,result = pcall(game.HttpGet,game,'https://raw.githubusercontent.com/KonstanceVRX/VortexChatLib/main/Loader.lua')
 				return success and loadstring(result)()
@@ -1743,7 +1743,7 @@ do -- full credits for main chat functions to KonstanceVRX (GitHub)
 				description = 'Makes you spam the chat',
 				execute = function(text:string)
 					if spamming or text == '' or not checkSending() then return end
-					--[[spamming = task.spawn(function()
+					--[[spamming = task.defer(function()
 						while true do
 							sendMessage(text)
 							wait(1/SPEED)
@@ -2035,27 +2035,49 @@ do -- full credits for main chat functions to KonstanceVRX (GitHub)
 		end
 	end
 	do
+		local ADS_TYPES = {'script','exploits'}
+		local SCRIPT_ADS = 'Get Infinite Yield Vortex Edition today! Best admin GUI! Find it in GitHub, creator luarsky!'
+		local EXPLOITS_ADS = 'Vortex executors: ' do
+			--[[task.defer(function()
+				if not jsonParse then return end
+				local success,result = pcall(game.HttpGet,game,'https://vortexexps.win/api/status')
+				if not success then return end
+				result = success and jsonParse(result)
+				for _,v in result.ranking.list do
+					EXPLOITS_ADS ..= `{v.display}, `
+				end
+				EXPLOITS_ADS = EXPLOITS_ADS ~= 'Vortex executors: ' and `{EXPLOITS_ADS:sub(1,EXPLOITS_ADS:len()-2)}. Find it in VortexExps!` or nil
+			end)]]
+			local loading = coroutine.create(function()
+				if not jsonParse then return end
+				local success,result = pcall(game.HttpGet,game,'https://vortexexps.win/api/status')
+				if not success then return end
+				result = success and jsonParse(result)
+				for _,v in result.ranking.list do
+					EXPLOITS_ADS ..= `{v.display}, `
+				end
+				EXPLOITS_ADS = EXPLOITS_ADS ~= 'Vortex executors: ' and `{EXPLOITS_ADS:sub(1,EXPLOITS_ADS:len()-2)}. Find it in VortexExps!` or nil
+			end)
+			coroutine.resume(loading)
+		end
 		local loop
 		table.insert(COMMANDS,{
-			['advertise / ads'] = {
-				description = 'Help spread IY VE by doing this cmd in game! (<3)',
-				execute = function()
+			['advertise / ads [script/exploits]'] = {
+				description = 'Help spread script or executors by doing this cmd in game! (<3)',
+				execute = function(text:string)
 					if not checkSending() then return end
 					if loop then return end
-					--[[loop = task.spawn(function()
-						while true do
-							sendMessage('Get Infinite Yield Vortex Edition today! Best admin GUI! Find it in GitHub, creator luarsky!')
-							wait(3)
-						end
-					end)]]
+					local ads = getStringArgument(text,ADS_TYPES)
+					local adsText = ads == 'script' and SCRIPT_ADS or ads == 'exploits' and EXPLOITS_ADS or nil
+					if not adsText then return end
 					loop = coroutine.create(function()
 						while true do
-							sendMessage('Get Infinite Yield Vortex Edition today! Best admin GUI! Find it in GitHub, creator luarsky!')
+							sendMessage(adsText)
 							wait(3)
 						end
 					end)
 					coroutine.resume(loop)
-					notify('IY','Now advertising IY VE (Thank you!)')
+					notify('ADS',`Now advertising {ads} (Thank you!)`)
 				end
 			}
 		})
@@ -2065,7 +2087,7 @@ do -- full credits for main chat functions to KonstanceVRX (GitHub)
 				execute = function()
 					if not loop then return end
 					loop = killThread(loop)
-					notify('IY','Stopped advertising IY VE')
+					notify('ADS','Stopped advertising')
 				end
 			}
 		})
@@ -2082,7 +2104,7 @@ do -- full credits for main chat functions to KonstanceVRX (GitHub)
 					local infected = Players:GetPlayers()
 					if #infected < 6 then notify('Plague','You need 6 plus players') return end
 					PLAGUE = text ~= '' and text or PLAGUE
-					--[[loop = task.spawn(function()
+					--[[loop = task.defer(function()
 						for i,v in infected do
 							local username = v.Name
 							if i == 1 then
@@ -2297,7 +2319,7 @@ do
 		table.insert(marked,player)
 		createLocate(player)
 		if loop then return end
-		--[[loop = task.spawn(function()
+		--[[loop = task.defer(function()
 			repeat
 				for _,v:Player in marked do
 					local character = v.Character
@@ -2719,7 +2741,7 @@ do
 				DEGREE = getNumberArgument(arguments[4],MIN_DEGREE,MAX_DEGREE) or DEGREE
 				stopLoopCommands()
 				platformStanding(true)
-				--[[loop = task.spawn(function()
+				--[[loop = task.defer(function()
 					repeat
 						wait()
 						local character = player.Character
@@ -2776,7 +2798,7 @@ do
 				if not ownerCharacter.Parent or ownerCharacter:FindFirstChild('Jerk Off') or ownerBackpack:FindFirstChild('Jerk Off') or not ownerHumanoid.Parent or ownerHumanoid:IsDead() then return end
 				SPEED = getNumberArgument(text,MIN_SPEED,MAX_SPEED) or SPEED
 				local jerkTool:Tool = createInstance('Tool',{Parent=ownerBackpack,Name='Jerk Off',ToolTip="in the stripped club. straight up \"jorking it\" . and by \"it\" , haha, well. let's justr say. My peanits.",CanBeDropped=false,RequiresHandle=false})
-				--[[loop = task.spawn(function()
+				--[[loop = task.defer(function()
 					repeat
 						jerkTool.Parent = ownerCharacter
 						wait(SPEED)
@@ -3110,7 +3132,7 @@ do
 			description = 'Makes you c r a z y',
 			execute = function()
 				if loop then return end
-				--[[loop = task.spawn(function()
+				--[[loop = task.defer(function()
 					repeat
 						resetVelocity()
 						local pivot = ownerCharacter:GetPivot()
@@ -3184,7 +3206,7 @@ do
 			execute = function()
 				if loop or not ownerHumanoid.Parent or ownerHumanoid:IsDead() then return end
 				anchor(true)
-				--[[loop = task.spawn(function()
+				--[[loop = task.defer(function()
 					repeat
 						pcall(function()
 							ownerHumanoid:ChangeState('Jumping')
