@@ -32,7 +32,7 @@ local camera = workspace.CurrentCamera
 local mouse = owner:GetMouse()
 mouse.TargetFilter = ownerCharacter
 
-local VERSION = 16
+local VERSION = 17
 local PREFIX = ';'
 local DEVS = {'luarsky','Konstance','impopular'}
 local IMAGE_ASSET_IDS = {logo=2588,pin=558,close=559,info=560}
@@ -530,7 +530,7 @@ do
 				if enabled then return end
 				enabled = true
 				notify('Loading','Hold on a sec')
-				loadstring(game:HttpGet('https://raw.githubusercontent.com/luarsky/iyve/master/vordex'))()
+				loadstring(game:HttpGet('https://raw.githubusercontent.com/luarsky/iyve/master/backup/vordex'))()
 			end
 		}
 	})
