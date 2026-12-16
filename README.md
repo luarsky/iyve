@@ -1,6 +1,6 @@
 <img width="300" height="271" alt="Binary" src="https://github.com/user-attachments/assets/9eb4495a-eef6-4a61-8599-eb606213b74b" />
 
-# Infinite Yield Vortex Edition
+# Infinite Yield Vortex Edition (DISCONTINUED)
 
 [Infinite Yield](https://github.com/EdgeIY/infiniteyield) fan remade for Vortex platform almost from scratch
 
@@ -18,7 +18,7 @@ loadstring(game:HttpGet('https://raw.githubusercontent.com/luarsky/iyve/master/s
 
 ## Usage
 
-Wiki will be added some day. For now open terminal reference
+Open a terminal reference
 
 <img width="500" height="320" alt="IY Reference" src="https://github.com/user-attachments/assets/19fa5693-d15f-4d42-a199-acd77f0a7bba" />
 
